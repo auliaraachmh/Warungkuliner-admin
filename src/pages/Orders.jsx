@@ -3,10 +3,12 @@ import { supabase } from '../config/supabase'
 import { useAuth } from '../context/AuthContext'
 import { Printer, Eye, CheckCircle, Plus, Trash2, User } from 'lucide-react'
 
+import { cetakStruk, tanggalLokal, rentangHari } from '../utils/struk'
+
 function BuktiBayarModal({ url, onClose }) {
   if (!url) return null
   return (
-    <div onClick={onClose} style={{
+    <div className="sheet" onClick={onClose} style={{
       position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999
     }}>
@@ -28,7 +30,8 @@ function OfflineOrderModal({ onClose, onSaved, userId }) {
   const [namaPelanggan, setNamaPelanggan] = useState('')
   const [kamar, setKamar] = useState('')
   const [tipePembayaran, setTipePembayaran] = useState('tunai')
-  const [tanggalPesanan, setTanggalPesanan] = useState(new Date().toISOString().slice(0, 10))
+  const [tanggalPesanan, setTanggalPesanan] = useState(tanggalLokal())
+  const [uangDiterima, setUangDiterima] = useState('')
   const [saving, setSaving] = useState(false)
 
   const [menuList, setMenuList] = useState([])
@@ -96,6 +99,11 @@ function OfflineOrderModal({ onClose, onSaved, userId }) {
       alert('Tanggal pesanan wajib diisi')
       return
     }
+    const tunai = tipePembayaran === 'tunai'
+    if (tunai && Number(uangDiterima) < totalHarga) {
+      alert('Uang diterima kurang dari total')
+      return
+    }
     setSaving(true)
 
     const detail_pesanan = items.map(i => `${i.nama} x${i.qty}`).join(', ')
@@ -104,7 +112,7 @@ function OfflineOrderModal({ onClose, onSaved, userId }) {
     const createdAt = new Date(tanggalPesanan)
     createdAt.setHours(now.getHours(), now.getMinutes(), now.getSeconds())
 
-    const { data: pesanan, error } = await supabase.from('pesanan_masuk').insert({
+    const dataBaru = {
       nama_pelanggan: namaPelanggan,
       kamar: kamar,
       detail_pesanan,
@@ -114,8 +122,17 @@ function OfflineOrderModal({ onClose, onSaved, userId }) {
       status: tipePembayaran === 'tempo' ? 'tempo' : 'diterima',
       sumber: 'offline',
       input_by: userId,
+      uang_diterima: tunai ? Number(uangDiterima) : null,
+      kembalian: tunai ? Number(uangDiterima) - totalHarga : null,
       created_at: createdAt.toISOString(),
-    }).select().single()
+    }
+    const simpan = isi => supabase.from('pesanan_masuk').insert(isi).select().single()
+    let { data: pesanan, error } = await simpan(dataBaru)
+    // Database lama belum punya kolom uang_diterima/kembalian: simpan tanpa keduanya
+    if (error && /uang_diterima|kembalian/.test(error.message)) {
+      const { uang_diterima, kembalian, ...tanpaKolomBaru } = dataBaru
+      ;({ data: pesanan, error } = await simpan(tanpaKolomBaru))
+    }
 
     if (error) {
       setSaving(false)
@@ -150,6 +167,7 @@ function OfflineOrderModal({ onClose, onSaved, userId }) {
     }
 
     setSaving(false)
+    cetakStruk({ ...pesanan, uang_diterima: dataBaru.uang_diterima, kembalian: dataBaru.kembalian })
     onSaved()
     onClose()
   }
@@ -160,7 +178,7 @@ function OfflineOrderModal({ onClose, onSaved, userId }) {
   }
 
   return (
-    <div onClick={onClose} style={{
+    <div className="sheet" onClick={onClose} style={{
       position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 16
     }}>
@@ -184,7 +202,7 @@ function OfflineOrderModal({ onClose, onSaved, userId }) {
           type="date"
           style={inputStyle}
           value={tanggalPesanan}
-          max={new Date().toISOString().slice(0, 10)}
+          max={tanggalLokal()}
           onChange={e => setTanggalPesanan(e.target.value)}
         />
 
@@ -280,10 +298,24 @@ function OfflineOrderModal({ onClose, onSaved, userId }) {
 
         <label style={{ fontSize: 13, fontWeight: 600, marginBottom: 4, display: 'block' }}>Tipe Pembayaran</label>
         <select style={inputStyle} value={tipePembayaran} onChange={e => setTipePembayaran(e.target.value)}>
-          <option value="tunai">Tunai</option>
+          <option value="tunai">Cash (Tunai)</option>
+          <option value="transfer">Transfer</option>
           <option value="qris">QRIS</option>
           <option value="tempo">Tempo</option>
         </select>
+
+        {tipePembayaran === 'tunai' && (
+          <div style={{ marginBottom: 12 }}>
+            <label style={{ fontSize: 13, fontWeight: 600 }}>Uang Diterima (Rp)</label>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input type="number" inputMode="numeric" min="0" style={{ ...inputStyle, marginBottom: 0 }} value={uangDiterima} onChange={e => setUangDiterima(e.target.value)} />
+              <button type="button" onClick={() => setUangDiterima(String(totalHarga))}>Uang pas</button>
+            </div>
+            <div style={{ marginTop: 8, fontWeight: 800, color: Number(uangDiterima) < totalHarga ? '#DC2626' : '#15803D' }}>
+              {Number(uangDiterima) < totalHarga ? 'Kurang' : 'Kembalian'}: Rp {Math.abs(Number(uangDiterima) - totalHarga).toLocaleString('id-ID')}
+            </div>
+          </div>
+        )}
 
         <button type="submit" disabled={saving} style={{
           width: '100%', padding: 12, borderRadius: 8, border: 'none',
@@ -399,8 +431,10 @@ export default function Orders() {
   const [searchQuery, setSearchQuery] = useState('')
   const [adminMap, setAdminMap] = useState({}) // { user_id: { nama, role } }
 
+  const [tanggal, setTanggal] = useState(tanggalLokal()) // '' = semua tanggal
+
   useEffect(() => { fetchAdminProfiles() }, [])
-  useEffect(() => { fetchOrders() }, [filterStatus])
+  useEffect(() => { fetchOrders() }, [filterStatus, tanggal])
 
   // Ambil semua data admin/kasir sekali di awal, buat "menerjemahkan" input_by (uid) jadi nama
   const fetchAdminProfiles = async () => {
@@ -431,6 +465,11 @@ export default function Orders() {
     if (filterStatus !== 'Semua') {
       const val = map[filterStatus]
       if (val) query = query.eq('status', val)
+    }
+
+    if (tanggal) {
+      const [mulai, akhir] = rentangHari(tanggal)
+      query = query.gte('created_at', mulai).lt('created_at', akhir)
     }
 
     const { data, error } = await query
@@ -477,7 +516,7 @@ export default function Orders() {
         </div>
       )}
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
+      <div className="toolbar" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <select
             value={filterStatus}
@@ -495,6 +534,9 @@ export default function Orders() {
             <option>Tempo</option>
           </select>
 
+          <input type="date" value={tanggal} onChange={e => setTanggal(e.target.value)} style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid var(--gray-300)' }} />
+          <button onClick={() => setTanggal(tanggal ? '' : tanggalLokal())}>{tanggal ? 'Semua tanggal' : 'Hari ini'}</button>
+
           <input
             type="text"
             placeholder="Cari nama, kamar, atau pesanan..."
@@ -504,7 +546,7 @@ export default function Orders() {
           />
         </div>
 
-        <div style={{ display: 'flex', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <button
             onClick={() => setShowOfflineModal(true)}
             style={{
@@ -524,7 +566,7 @@ export default function Orders() {
         </div>
       </div>
 
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16, fontWeight: 600 }}>
+      <table className="kartu" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 16, fontWeight: 600 }}>
         <thead>
           <tr style={{ background: 'var(--gray-50)', borderBottom: '2px solid var(--gray-200)', textAlign: 'left' }}>
             <th style={{ padding: 12, fontSize: 15, fontWeight: 700 }}>No Meja / Kamar</th>
@@ -555,19 +597,19 @@ export default function Orders() {
                   background: o.status === 'menunggu_konfirmasi' ? '#F0F7FF' : 'white'
                 }}
               >
-                <td style={{ padding: 12, fontWeight: 700, fontSize: 17 }}>
+                <td data-label="Meja / Kamar" style={{ padding: 12, fontWeight: 700, fontSize: 17 }}>
                   {o.no_meja || '-'}<br />
                   <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--gray-400)' }}>{o.kamar || 'Kamar -'}</span>
                 </td>
-                <td style={{ padding: 12, fontWeight: 700, fontSize: 17 }}>{o.nama_pelanggan || 'Pelanggan'}</td>
-                <td style={{ padding: 12, fontWeight: 600, fontSize: 15 }}>
+                <td data-label="Nama" style={{ padding: 12, fontWeight: 700, fontSize: 17 }}>{o.nama_pelanggan || 'Pelanggan'}</td>
+                <td data-label="Pesanan" style={{ padding: 12, fontWeight: 600, fontSize: 15 }}>
                   {o.detail_pesanan || '-'} <span style={{ color: 'var(--gray-500)', fontWeight: 700 }}>x{o.jumlah || 1}</span>
                 </td>
-                <td style={{ padding: 12, fontWeight: 800, fontSize: 17 }}>
-                  Rp.{Number(o.total_harga)?.toLocaleString('id-ID')}
+                <td data-label="Total" style={{ padding: 12, fontWeight: 800, fontSize: 17 }}>
+                  Rp {Number(o.total_harga)?.toLocaleString('id-ID')}
                 </td>
 
-                <td style={{ padding: 12 }}>
+                <td data-label="Sumber" style={{ padding: 12 }}>
                   <span style={{
                     background: o.sumber === 'offline' ? '#FEF3C7' : '#E0F2FE',
                     color: o.sumber === 'offline' ? '#B45309' : '#0369A1',
@@ -578,7 +620,7 @@ export default function Orders() {
                 </td>
 
                 {/* Kolom Diinput Oleh */}
-                <td style={{ padding: 12 }}>
+                <td data-label="Diinput" style={{ padding: 12 }}>
                   {inputter ? (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <User size={13} style={{ color: 'var(--gray-400)', flexShrink: 0 }} />
@@ -599,7 +641,7 @@ export default function Orders() {
                   )}
                 </td>
 
-                <td style={{ padding: 12 }}>
+                <td data-label="Pembayaran" style={{ padding: 12 }}>
                   {o.metode_bayar === 'tempo' || o.status === 'tempo' || o.tipe_pembayaran === 'tempo' ? (
                     <span style={{
                       background: '#F3E8FF', color: '#7C3AED',
@@ -614,7 +656,7 @@ export default function Orders() {
                   )}
                 </td>
 
-                <td style={{ padding: 12 }}>
+                <td data-label="Bukti" style={{ padding: 12 }}>
                   {o.bukti_bayar ? (
                     <button
                       onClick={() => setBuktiBayarUrl(o.bukti_bayar)}
@@ -631,7 +673,8 @@ export default function Orders() {
                   )}
                 </td>
 
-                <td style={{ padding: 12 }}>
+                <td data-label="Aksi" style={{ padding: 12 }}>
+                  <button onClick={() => cetakStruk(o)} style={{ display: 'flex', gap: 4, marginBottom: 6, cursor: 'pointer' }}><Printer size={14} /> Struk</button>
                   {NEEDS_CONFIRM.includes(o.status) ? (
                     <KonfirmasiButton
                       onConfirm={() => updateStatus(o.id_pesanan, 'diterima')}

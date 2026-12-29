@@ -13,7 +13,7 @@ export default function Topbar({ title, onMenuClick }) {
       const { data } = await supabase
         .from('admin_profile')
         .select('nama, role')
-        .eq('id', user.id)
+        .eq('user_id', user.id)
         .single()
 
       if (data) setAdminInfo({ nama: data.nama, role: data.role })

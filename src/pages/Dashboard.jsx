@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import React, { useEffect, useState } from 'react'
 import { supabase } from '../config/supabase'
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
@@ -102,24 +103,25 @@ export default function Dashboard() {
     setLoading(false)
   }
 
-  const fmt = (n) => 'Rp.' + Number(n).toLocaleString('id-ID')
+  const fmt = (n) => 'Rp ' + Number(n).toLocaleString('id-ID')
 
   return (
     <div>
-      <div style={{
-        background: 'linear-gradient(135deg, var(--orange) 0%, var(--orange-dark) 100%)',
-        borderRadius: 20, padding: '28px', marginBottom: 24,
+      <div className="hero-dash" style={{
+        background: 'white', border: '1px solid #e2e8f0',
+        borderRadius: 12, padding: '28px', marginBottom: 24,
         position: 'relative', overflow: 'hidden',
       }}>
         <div style={{
           position: 'absolute', bottom: 0, left: 0, right: 0, height: 60,
-          background: 'rgba(255,255,255,0.07)',
+          display: 'none',
           borderRadius: '60% 60% 0 0 / 30px',
         }} />
         <div style={{ position: 'relative' }}>
-          <h2 style={{ color: 'white', fontWeight: 800, fontSize: 22, marginBottom: 20 }}>Dashboard</h2>
+          <h2 style={{ color: 'var(--gray-900)', fontWeight: 800, fontSize: 22, marginBottom: 20 }}>Dashboard</h2>
+          <Link to="/laporan" style={{ display: 'inline-block', marginBottom: 16, color: 'var(--orange)', fontWeight: 700, fontSize: 15 }}>Lihat menu terlaris</Link>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14, marginBottom: 20 }}>
+          <div className="stat-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14, marginBottom: 20 }}>
 
             <StatCard
               label="Total Pesanan hari ini"
@@ -127,7 +129,7 @@ export default function Dashboard() {
               sub="Pesanan masuk hari ini"
               subColor="#22c55e"
               icon={<ShoppingBag size={20} color="#f97316" />}
-              iconBg="white"
+              iconBg="var(--orange-bg)"
             />
 
             <StatCard
@@ -136,7 +138,7 @@ export default function Dashboard() {
               sub="Dari semua pesanan hari ini"
               subColor="#22c55e"
               icon={<Wallet size={20} color="#22c55e" />}
-              iconBg="white"
+              iconBg="var(--orange-bg)"
             />
 
             <StatCard
@@ -145,7 +147,7 @@ export default function Dashboard() {
               sub={stats.tempo > 0 ? '⚠️ Ada tagihan yang belum dibayar!' : '✓ Semua tagihan aman'}
               subColor={stats.tempo > 0 ? '#ef4444' : '#22c55e'}
               icon={<Clock size={20} color="#f59e0b" />}
-              iconBg="white"
+              iconBg="var(--orange-bg)"
             />
 
             <StatCard
@@ -154,7 +156,7 @@ export default function Dashboard() {
               sub={stats.pending > 0 ? 'Ada pesanan sedang diproses' : 'Tidak ada pesanan diproses'}
               subColor={stats.pending > 0 ? '#ef4444' : '#22c55e'}
               icon={<AlertCircle size={20} color="#ef4444" />}
-              iconBg="white"
+              iconBg="var(--orange-bg)"
             />
 
           </div>
@@ -187,7 +189,7 @@ export default function Dashboard() {
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--gray-100)" />
                 <XAxis dataKey="day" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 14 }} tickFormatter={(v) => v === 0 ? '0' : v >= 1000 ? (v/1000).toFixed(0) + 'k' : v} />
-                <Tooltip formatter={(v) => ['Rp.' + Number(v).toLocaleString('id-ID'), 'Pendapatan']} labelFormatter={(l) => `Tanggal ${l}`} />
+                <Tooltip formatter={(v) => ['Rp ' + Number(v).toLocaleString('id-ID'), 'Pendapatan']} labelFormatter={(l) => `Tanggal ${l}`} />
                 <Area
                   type="monotone"
                   dataKey="total"

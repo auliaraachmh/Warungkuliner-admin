@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react'
 import { supabase } from '../config/supabase'
-import { Plus, Trash2, SlidersHorizontal, Image, Pencil, X, Check } from 'lucide-react'
+import { Plus, Trash2, SlidersHorizontal, Pencil, X, Check } from 'lucide-react'
 
 const EMPTY_FORM = { nama: '', harga: '', kategori: 'paket', deskripsi: '', foto: '' }
 
 export default function MenuManagement() {
+  const [buka, setBuka] = useState(false)
   const [menus, setMenus] = useState([])
   const [filterKategori, setFilterKategori] = useState('Semua')
   const [loading, setLoading] = useState(true)
@@ -99,6 +100,7 @@ export default function MenuManagement() {
     if (error) {
       alert('Gagal menambah menu: ' + error.message)
     } else {
+      setBuka(false)
       setFormInput(EMPTY_FORM)
       fetchMenus()
     }
@@ -118,10 +120,15 @@ export default function MenuManagement() {
   const isEditing = editId !== null
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '24px', alignItems: 'start', padding: '12px' }}>
+    <div className="satu">
+      <button className="fab" onClick={() => setBuka(true)}>+ Tambah menu</button>
 
       {/* FORM KIRI */}
+      {(buka || isEditing) && (
+      <div className="sheet modal" onClick={() => { setBuka(false); handleCancelEdit() }}>
+      <div onClick={e => e.stopPropagation()}>
       <div style={{ background: 'white', padding: 20, borderRadius: 16, boxShadow: '0 1px 3px rgba(0,0,0,0.1)', position: 'sticky', top: 16 }}>
+        <button type="button" className="chip" style={{ float: 'right' }} onClick={() => { setBuka(false); handleCancelEdit() }}>Tutup</button>
         {/* Header form berubah sesuai mode */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <h3 style={{ fontWeight: 'bold', color: '#1f2937', margin: 0 }}>
@@ -188,6 +195,10 @@ export default function MenuManagement() {
         </form>
       </div>
 
+      </div>
+      </div>
+      )}
+
       {/* TABEL KANAN */}
       <div style={{ background: 'white', padding: 24, borderRadius: 16, boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
@@ -229,12 +240,12 @@ export default function MenuManagement() {
                     <img src={item.foto} alt={item.nama} style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #e5e7eb' }} />
                   ) : (
                     <div style={{ width: '40px', height: '40px', borderRadius: '8px', background: '#f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9ca3af' }}>
-                      <Image size={16} />
+                      <b style={{ color: 'var(--orange)' }}>{(item.nama || '?').charAt(0).toUpperCase()}</b>
                     </div>
                   )}
                 </td>
                 <td style={{ padding: 12, fontWeight: 600, color: '#1f2937' }}>
-                  <div>{item.nama}</div>
+                  <div style={{ textTransform: 'capitalize' }}>{item.nama}</div>
                   {item.deskripsi && <div style={{ fontSize: 14, color: '#6b7280', fontWeight: 400, marginTop: 2 }}>{item.deskripsi}</div>}
                 </td>
                 <td style={{ padding: 12, textTransform: 'capitalize', color: '#4b5563' }}>{item.kategori}</td>

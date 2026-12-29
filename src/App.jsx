@@ -14,6 +14,9 @@ import Pelanggan from './pages/Pelanggan'
 import Profil from './pages/Profil'
 import Pengeluaran from './pages/Pengeluaran'
 
+import LaporanTerlaris from './pages/LaporanTerlaris'
+
+import EksporData from './pages/EksporData'
 import './index.css'
 
 export default function App() {
@@ -45,6 +48,12 @@ export default function App() {
   <ProtectedRoute allowedRoles={['admin']}><Layout><Pengeluaran /></Layout></ProtectedRoute>
 } />
 
+          <Route path="/laporan" element={
+            <ProtectedRoute allowedRoles={['admin']}><Layout><LaporanTerlaris /></Layout></ProtectedRoute>
+          } />
+          <Route path="/ekspor" element={
+            <ProtectedRoute allowedRoles={['admin']}><Layout><EksporData /></Layout></ProtectedRoute>
+          } />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </Router>

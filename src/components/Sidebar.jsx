@@ -1,15 +1,17 @@
 import React from 'react'
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { LayoutDashboard, ClipboardList, CreditCard, Utensils, Users, Wallet, BarChart3 } from 'lucide-react'
 import fotoLogo from '../assets/logo.jpeg'
 
 const navItems = [
-  { to: '/dashboard', icon: '🏠', label: 'Dashboard' },
-  { to: '/pesanan', icon: '📋', label: 'Manajemen Pesanan' },
-  { to: '/pembayaran-tempo', icon: '💳', label: 'Manajemen Pembayaran Tempo', roles: ['admin', 'kasir'] },
-  { to: '/menu', icon: '🍽️', label: 'Manajemen Menu', roles: ['admin'] },
-  { to: '/pelanggan', icon: '👥', label: 'Data Pelanggan', roles: ['admin'] },
-  { to: '/pengeluaran', icon: '💸', label: 'Pengeluaran', roles: ['admin'] },
+  { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/pesanan', icon: ClipboardList, label: 'Manajemen Pesanan' },
+  { to: '/pembayaran-tempo', icon: CreditCard, label: 'Manajemen Pembayaran Tempo', roles: ['admin', 'kasir'] },
+  { to: '/menu', icon: Utensils, label: 'Manajemen Menu', roles: ['admin'] },
+  { to: '/pelanggan', icon: Users, label: 'Data Pelanggan', roles: ['admin'] },
+  { to: '/pengeluaran', icon: Wallet, label: 'Pengeluaran', roles: ['admin'] },
+  { to: '/laporan', icon: BarChart3, label: 'Laporan Terlaris', roles: ['admin'] },
 ]
 
 export default function Sidebar({ open, onClose }) {
@@ -18,14 +20,14 @@ export default function Sidebar({ open, onClose }) {
 
   return (
     <>
-      {open && (
+      {open && window.innerWidth <= 768 && (
         <div
           style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.3)', zIndex: 99, backdropFilter: 'blur(2px)' }}
           onClick={onClose}
         />
       )}
       <aside style={{
-        position: 'fixed', top: 0, left: 0, height: '100vh', width: 260,
+        position: 'fixed', top: 0, left: 0, height: '100dvh', width: 260,
         background: 'white', zIndex: 100, display: 'flex', flexDirection: 'column',
         boxShadow: '4px 0 24px rgba(0,0,0,0.08)',
         transform: open ? 'translateX(0)' : 'translateX(-100%)',
@@ -71,7 +73,7 @@ export default function Sidebar({ open, onClose }) {
             <NavLink
               key={item.to}
               to={item.to}
-              onClick={onClose}
+              onClick={() => window.innerWidth <= 768 && onClose()}
               style={({ isActive }) => ({
                 display: 'flex', alignItems: 'center', gap: 12,
                 padding: '11px 14px', borderRadius: 10, marginBottom: 4,
@@ -83,7 +85,7 @@ export default function Sidebar({ open, onClose }) {
                 borderLeft: isActive ? '3px solid var(--orange)' : '3px solid transparent',
               })}
             >
-              <span style={{ fontSize: 18, minWidth: 22, textAlign: 'center' }}>{item.icon}</span>
+              <span style={{ fontSize: 18, minWidth: 22, textAlign: 'center' }}><item.icon size={18} /></span>
               {item.label}
             </NavLink>
           ))}

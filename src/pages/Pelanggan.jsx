@@ -3,6 +3,7 @@ import { supabase } from '../config/supabase'
 import { UserPlus, Trash2, Search, SlidersHorizontal, Edit2, X, Check } from 'lucide-react'
 
 export default function Pelanggan() {
+  const [buka, setBuka] = useState(false)
   const [pelanggan, setPelanggan] = useState([])
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState('Semua')
@@ -112,6 +113,7 @@ console.log('Anon Key ada?:', !!import.meta.env.VITE_SUPABASE_ANON_KEY)
         alert('Akun login terbuat, namun gagal menyimpan profil ke database: ' + dbError.message)
       } else {
         alert('Pelanggan baru dan Akun Aplikasi berhasil dibuat!')
+      setBuka(false)
         setFormInput({ nama: '', kamar: '', no_tlpn: '', tipe_pemesanan: 'Reguler', email: '', password: '' })
         fetchPelanggan()
       }
@@ -175,10 +177,15 @@ console.log('Anon Key ada?:', !!import.meta.env.VITE_SUPABASE_ANON_KEY)
   })
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 2.5fr', gap: '24px', alignItems: 'start' }}>
+    <div className="satu">
+      <button className="fab" onClick={() => setBuka(true)}>+ Tambah pelanggan</button>
       
       {/* 📋 SEKSI FORM INPUT / EDIT (SEBELAH KIRI) */}
+      {(buka || isEditing) && (
+      <div className="sheet modal" onClick={() => { setBuka(false); cancelEdit() }}>
+      <div onClick={e => e.stopPropagation()}>
       <div style={{ background: 'white', padding: 20, borderRadius: 16, boxShadow: 'var(--shadow-sm)' }}>
+        <button type="button" className="chip" style={{ float: 'right' }} onClick={() => { setBuka(false); cancelEdit() }}>Tutup</button>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <h3 style={{ fontWeight: 'bold', color: 'var(--gray-800)', fontSize: 17 }}>
             {isEditing ? '⚡ Edit Data Pelanggan' : 'Tambah Pelanggan & Akun'}
@@ -233,6 +240,10 @@ console.log('Anon Key ada?:', !!import.meta.env.VITE_SUPABASE_ANON_KEY)
           </button>
         </form>
       </div>
+
+      </div>
+      </div>
+      )}
 
       {/* 📊 SEKSI TABEL DATA (SEBELAH KANAN) */}
       <div style={{ background: 'white', padding: 24, borderRadius: 16, boxShadow: 'var(--shadow-sm)' }}>
