@@ -17,6 +17,7 @@ import Pengeluaran from './pages/Pengeluaran'
 import LaporanTerlaris from './pages/LaporanTerlaris'
 
 import EksporData from './pages/EksporData'
+import Notifikasi from './pages/Notifikasi'
 import './index.css'
 
 export default function App() {
@@ -53,6 +54,9 @@ export default function App() {
           } />
           <Route path="/ekspor" element={
             <ProtectedRoute allowedRoles={['admin']}><Layout><EksporData /></Layout></ProtectedRoute>
+          } />
+          <Route path="/notifikasi" element={
+            <ProtectedRoute allowedRoles={['admin', 'kasir']}><Layout><Notifikasi /></Layout></ProtectedRoute>
           } />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>

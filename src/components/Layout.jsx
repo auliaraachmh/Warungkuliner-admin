@@ -14,6 +14,7 @@ const pageTitles = {
   '/profil': 'Profil Admin',
   '/pengeluaran': 'Pengeluaran & Laporan Keuangan',
   '/laporan': 'Menu Terlaris',
+  '/notifikasi': 'Info Terbaru',
 }
 
 export default function Layout({ children }) {

@@ -1,9 +1,23 @@
 import React, { useEffect, useState } from 'react'
 import { Menu, Bell } from 'lucide-react'
+import { useNavigate, useLocation } from 'react-router-dom'
+import { ambilNotifikasi } from '../utils/notifikasi'
 import { supabase } from '../config/supabase'
 
 export default function Topbar({ title, onMenuClick }) {
   const [adminInfo, setAdminInfo] = useState({ nama: 'Admin', role: 'Admin' })
+
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const [jumlah, setJumlah] = useState(0)
+
+  // Hitung ulang tiap pindah halaman dan tiap 30 detik
+  useEffect(() => {
+    const hitung = () => ambilNotifikasi().then(h => setJumlah(h.daftar.length))
+    hitung()
+    const timer = setInterval(hitung, 30000)
+    return () => clearInterval(timer)
+  }, [pathname])
 
   useEffect(() => {
     const fetchAdmin = async () => {
@@ -42,7 +56,10 @@ export default function Topbar({ title, onMenuClick }) {
       </div>
       
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-        <Bell size={20} style={{ color: 'var(--gray-500)', cursor: 'pointer' }} />
+        <button onClick={() => navigate('/notifikasi')} aria-label="Notifikasi" style={{ position: 'relative', border: 0, background: 'none', cursor: 'pointer', padding: 6 }}>
+          <Bell size={20} style={{ color: 'var(--gray-500)' }} />
+          {jumlah > 0 && <span style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, borderRadius: 99, background: '#dc2626', color: 'white', fontSize: 11, fontWeight: 700, lineHeight: '18px' }}>{jumlah > 99 ? '99+' : jumlah}</span>}
+        </button>
         <div style={{ textAlign: 'right' }}>
           <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--gray-800)' }}>
             {adminInfo.nama}
