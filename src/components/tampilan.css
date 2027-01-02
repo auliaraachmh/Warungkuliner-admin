@@ -119,3 +119,22 @@ main .satu > button.fab { align-self: flex-end !important; margin: 0; }
   main td[data-label]::before { content: attr(data-label); flex-shrink: 0; color: var(--gray-500); font-weight: 600; text-align: left; }
   main td[colspan] { justify-content: center; }
 }
+
+/* Tombol tanggal aktif: dulu tulisan putih di atas putih */
+.toolbar button.chip.aktif { background: var(--orange) !important; border-color: var(--orange) !important; color: white; }
+.toolbar button:not([style*="orange"]):not(.aktif), .toolbar select { color: var(--gray-800) !important; }
+/* Bayangan sidebar tidak bocor saat tertutup */
+aside[style*="translateX(-100%)"] { box-shadow: none !important; }
+
+@media (max-width: 768px) {
+  main .toolbar { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0; margin-bottom: 12px !important; background: none; }
+  main .toolbar div { display: contents !important; }
+  main .toolbar input, main .toolbar select, main .toolbar button { width: 100% !important; min-width: 0; margin: 0; justify-content: center; }
+  main .toolbar input[type="date"] { -webkit-appearance: none; appearance: none; text-align: center; }
+  main .toolbar input:not([type="date"]), main .toolbar button[style*="orange"] { grid-column: 1 / -1; }
+
+  main .laporan .toolbar { grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 12px !important; background: white; }
+  main .laporan .toolbar button { grid-column: span 2; padding: 0 4px !important; }
+  main .laporan .toolbar input[type="date"] { grid-column: span 3; }
+  main .laporan .toolbar span { display: none; }
+}
